@@ -240,6 +240,8 @@ def main():
             available.append(username)
             rate_limits = 0
             print(colored(f"  >>> @{username} — DISPONIBLE <<<", "green"))
+            with open("resultats.txt", "a") as f:
+                f.write(f"@{username}  https://www.instagram.com/{username}/\n")
         elif result == "pris":
             rate_limits = 0
             print(f"  [ ] @{username} — pris")
@@ -270,6 +272,8 @@ def main():
         print("  1. Va dans Parametres Instagram > Modifier le profil")
         print("  2. Change ton nom d'utilisateur")
         print("  3. Fais vite — les pseudos courts partent vite !")
+        print()
+        print(colored(f"  Resultats sauvegardes dans: resultats.txt", "cyan"))
     else:
         print("  Aucun pseudo disponible trouve sur ce batch.")
         print("  Relance le script pour tester un nouveau lot.")
