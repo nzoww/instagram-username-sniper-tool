@@ -21,8 +21,8 @@ import sys
 import os
 
 # --- CONFIG ---
-DELAY_MIN = 4      # secondes min entre requetes
-DELAY_MAX = 7      # secondes max entre requetes
+DELAY_MIN = 1.5    # secondes min entre requetes
+DELAY_MAX = 3      # secondes max entre requetes
 MAX_RESULTS = 10   # s'arrete apres X pseudos dispos trouves
 BATCH_SIZE = 100   # nombre de pseudos a tester par batch
 
