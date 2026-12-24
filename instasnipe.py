@@ -237,11 +237,18 @@ def main():
         result = checker.check(username)
 
         if result == "dispo":
-            available.append(username)
-            rate_limits = 0
-            print(colored(f"  >>> @{username} — DISPONIBLE <<<", "green"))
-            with open("resultats.txt", "a") as f:
-                f.write(f"@{username}  https://www.instagram.com/{username}/\n")
+            print(colored(f"  [~] @{username} — potentiel, re-verification...", "cyan"))
+            time.sleep(random.uniform(1.5, 2.5))
+            result2 = checker.check(username)
+            if result2 == "dispo":
+                available.append(username)
+                rate_limits = 0
+                print(colored(f"  >>> @{username} — CONFIRME DISPONIBLE <<<", "green"))
+                with open("resultats.txt", "a") as f:
+                    f.write(f"@{username}  https://www.instagram.com/{username}/\n")
+            else:
+                rate_limits = 0
+                print(f"  [x] @{username} — faux positif")
         elif result == "pris":
             rate_limits = 0
             print(f"  [ ] @{username} — pris")

@@ -353,8 +353,53 @@ class InstaSnipeApp(ctk.CTk):
         self.log._textbox.tag_config("orange", foreground=ORANGE)
         self.log._textbox.tag_config("dim", foreground=TEXT3)
 
-        ctk.CTkLabel(c, text="Resultats sauvegardes dans resultats.txt",
-                     font=(FONT, 10), text_color=TEXT3).pack(pady=(0, 8))
+        # Bottom buttons
+        bot = ctk.CTkFrame(c, fg_color="transparent")
+        bot.pack(fill="x", pady=(0, 8))
+        bot.grid_columnconfigure((0, 1), weight=1)
+
+        self.copy_btn = ctk.CTkButton(bot, text="Copier les resultats",
+                                      font=(FONT, 12), height=38, corner_radius=12,
+                                      fg_color=CARD2, hover_color=BORDER,
+                                      border_width=1, border_color=BORDER,
+                                      text_color=TEXT2, command=self._copy)
+        self.copy_btn.grid(row=0, column=0, padx=4, sticky="ew")
+
+        self.open_btn = ctk.CTkButton(bot, text="Ouvrir resultats.txt",
+                                      font=(FONT, 12), height=38, corner_radius=12,
+                                      fg_color=CARD2, hover_color=BORDER,
+                                      border_width=1, border_color=BORDER,
+                                      text_color=TEXT2, command=self._open_file)
+        self.open_btn.grid(row=0, column=1, padx=4, sticky="ew")
+
+        ctk.CTkLabel(c, text="Double verification — les pseudos sont confirmes 2x",
+                     font=(FONT, 10), text_color=TEXT3).pack(pady=(4, 8))
+
+    def _copy(self):
+        try:
+            with open(SAVE_FILE, "r") as f:
+                data = f.read().strip()
+            if data:
+                self.clipboard_clear()
+                self.clipboard_append(data)
+                self.copy_btn.configure(text="Copie !", text_color=GREEN)
+                self.after(2000, lambda: self.copy_btn.configure(
+                    text="Copier les resultats", text_color=TEXT2))
+            else:
+                self.copy_btn.configure(text="Aucun resultat", text_color=ORANGE)
+                self.after(2000, lambda: self.copy_btn.configure(
+                    text="Copier les resultats", text_color=TEXT2))
+        except FileNotFoundError:
+            self.copy_btn.configure(text="Aucun resultat", text_color=ORANGE)
+            self.after(2000, lambda: self.copy_btn.configure(
+                text="Copier les resultats", text_color=TEXT2))
+
+    def _open_file(self):
+        import subprocess
+        try:
+            subprocess.Popen(["xdg-open", SAVE_FILE])
+        except Exception:
+            self._log(f"Ouvre manuellement: {os.path.abspath(SAVE_FILE)}", "dim")
 
     def _set_filter(self, k):
         self.current_filter = k
@@ -451,14 +496,21 @@ class InstaSnipeApp(ctk.CTk):
             r = self.checker.check(u)
             self.stats["checked"] += 1
             if r == "dispo":
-                self.stats["found"] += 1
-                c429 = 0
-                self.after(0, lambda u=u: self._log(f"  @{u} — DISPONIBLE", "green"))
-                try:
-                    with open(SAVE_FILE, "a") as f:
-                        f.write(f"@{u}  https://www.instagram.com/{u}/\n")
-                except Exception:
-                    pass
+                self.after(0, lambda u=u: self._log(f"  @{u} — potentiel...", "dim"))
+                time.sleep(random.uniform(1.5, 2.5))
+                r2 = self.checker.check(u)
+                if r2 == "dispo":
+                    self.stats["found"] += 1
+                    c429 = 0
+                    self.after(0, lambda u=u: self._log(f"  @{u} — CONFIRME DISPONIBLE", "green"))
+                    try:
+                        with open(SAVE_FILE, "a") as f:
+                            f.write(f"@{u}  https://www.instagram.com/{u}/\n")
+                    except Exception:
+                        pass
+                else:
+                    c429 = 0
+                    self.after(0, lambda u=u: self._log(f"  @{u} — faux positif", "dim"))
             elif r == "pris":
                 c429 = 0
                 self.after(0, lambda u=u: self._log(f"  @{u} — pris", "dim"))
