@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 """
-InstaSnipe — Application desktop.
-Lance: python3 instasnipe_app.py
+InstaSnipe — Application desktop moderne.
+pip install customtkinter puis: python3 instasnipe_app.py
 """
 
-import tkinter as tk
-from tkinter import ttk, scrolledtext
-import urllib.request
-import urllib.error
-import http.cookiejar
+import customtkinter as ctk
 import threading
 import time
 import random
 import string
+import urllib.request
+import urllib.error
+import http.cookiejar
 import ssl
 import os
 
@@ -138,282 +137,324 @@ class InstaChecker:
             return "err"
 
 
-# --- COLORS ---
-BG = "#0a0a0f"
-BG_CARD = "#131320"
-BG_INPUT = "#0e0e18"
-TEXT = "#e4e4ee"
-TEXT2 = "#8484a0"
-TEXT3 = "#4e4e68"
-ACCENT = "#7c6bf0"
-GREEN = "#34d399"
-RED = "#f87171"
-ORANGE = "#fb923c"
+# --- THEME ---
+ctk.set_appearance_mode("dark")
+ctk.set_default_color_theme("dark-blue")
+
+FONT = "Segoe UI"
+BG = "#08080e"
+CARD = "#101020"
+CARD2 = "#161630"
+INPUT = "#0c0c18"
+BORDER = "#1c1c36"
+TEXT = "#e8e8f2"
+TEXT2 = "#9494b4"
+TEXT3 = "#505074"
+ACCENT = "#7c5cf5"
+ACCENT_H = "#6a4ae0"
+GREEN = "#2dd4a0"
+RED = "#ef5050"
+ORANGE = "#f0a040"
 
 
-class InstaSnipeApp:
-    def __init__(self, root):
-        self.root = root
-        self.root.title("InstaSnipe")
-        self.root.configure(bg=BG)
-        self.root.geometry("520x720")
-        self.root.minsize(420, 600)
+class StatCard(ctk.CTkFrame):
+    def __init__(self, master, label, color, **kw):
+        super().__init__(master, fg_color=CARD, corner_radius=16,
+                         border_width=1, border_color=BORDER, **kw)
+        self.val = ctk.CTkLabel(self, text="0", font=(FONT, 28, "bold"), text_color=color)
+        self.val.pack(pady=(16, 2))
+        ctk.CTkLabel(self, text=label, font=(FONT, 11), text_color=TEXT3).pack(pady=(0, 14))
 
+    def set(self, v):
+        self.val.configure(text=str(v))
+
+
+class InstaSnipeApp(ctk.CTk):
+    def __init__(self):
+        super().__init__()
+        self.title("InstaSnipe")
+        self.geometry("560x820")
+        self.minsize(460, 640)
+        self.configure(fg_color=BG)
         self.scanning = False
         self.checker = InstaChecker()
-        self.stats = {"checked": 0, "found": 0, "rate_limited": 0}
+        self.stats = {"checked": 0, "found": 0, "rl": 0}
+        self.current_filter = "length"
+        self._build()
 
-        self.build_ui()
-
-    def build_ui(self):
-        # Main scrollable frame
-        main = tk.Frame(self.root, bg=BG)
-        main.pack(fill="both", expand=True, padx=16, pady=8)
+    def _build(self):
+        c = ctk.CTkScrollableFrame(self, fg_color=BG, corner_radius=0,
+                                   scrollbar_button_color=BORDER,
+                                   scrollbar_button_hover_color=TEXT3)
+        c.pack(fill="both", expand=True, padx=20, pady=10)
 
         # Header
-        hdr = tk.Frame(main, bg=BG)
-        hdr.pack(fill="x", pady=(8, 12))
-        title = tk.Label(hdr, text="InstaSnipe", font=("Helvetica", 26, "bold"), fg=ACCENT, bg=BG)
-        title.pack()
-        sub = tk.Label(hdr, text="username scanner", font=("Courier", 10), fg=TEXT3, bg=BG)
-        sub.pack()
+        hdr = ctk.CTkFrame(c, fg_color="transparent")
+        hdr.pack(fill="x", pady=(10, 4))
+        row = ctk.CTkFrame(hdr, fg_color="transparent")
+        row.pack()
+        ctk.CTkLabel(row, text="Insta", font=(FONT, 34, "bold"), text_color=TEXT).pack(side="left")
+        ctk.CTkLabel(row, text="Snipe", font=(FONT, 34, "bold"), text_color=ACCENT).pack(side="left")
+        ctk.CTkLabel(hdr, text="Trouve des pseudos Instagram disponibles",
+                     font=(FONT, 12), text_color=TEXT3).pack(pady=(2, 0))
 
-        # --- Filter section ---
-        f_frame = tk.LabelFrame(main, text="  FILTRE  ", font=("Helvetica", 9, "bold"), fg=TEXT3, bg=BG_CARD,
-                                bd=1, relief="solid", highlightbackground="#1e1e2e", highlightthickness=1,
-                                padx=12, pady=10)
-        f_frame.pack(fill="x", pady=(0, 8))
+        ctk.CTkFrame(c, fg_color=BORDER, height=1, corner_radius=0).pack(fill="x", pady=12)
 
-        # Filter type
-        self.filter_var = tk.StringVar(value="length")
-        btn_row = tk.Frame(f_frame, bg=BG_CARD)
-        btn_row.pack(fill="x", pady=(0, 10))
+        # Filter card
+        fc = ctk.CTkFrame(c, fg_color=CARD, corner_radius=18, border_width=1, border_color=BORDER)
+        fc.pack(fill="x", pady=(0, 10))
 
-        filters = [("4L / 5L / 6L", "length"), ("Prenom", "name"), ("Mot-cle", "keyword"), ("Exact", "custom")]
-        for text, val in filters:
-            rb = tk.Radiobutton(btn_row, text=text, variable=self.filter_var, value=val,
-                                font=("Helvetica", 10, "bold"), fg=TEXT2, bg=BG_CARD,
-                                selectcolor=BG_INPUT, activebackground=BG_CARD, activeforeground=ACCENT,
-                                indicatoron=0, bd=0, padx=12, pady=6, relief="flat",
-                                command=self.on_filter_change)
-            rb.pack(side="left", padx=2)
+        ctk.CTkLabel(fc, text="FILTRE", font=(FONT, 11, "bold"),
+                     text_color=TEXT3).pack(anchor="w", padx=20, pady=(16, 8))
 
-        # Filter options frame
-        self.opt_frame = tk.Frame(f_frame, bg=BG_CARD)
-        self.opt_frame.pack(fill="x")
+        # Filter tabs
+        tabs = ctk.CTkFrame(fc, fg_color="transparent")
+        tabs.pack(fill="x", padx=16, pady=(0, 12))
+        tabs.grid_columnconfigure((0, 1, 2, 3), weight=1)
 
-        # Length options
-        self.length_frame = tk.Frame(self.opt_frame, bg=BG_CARD)
-        tk.Label(self.length_frame, text="Longueur :", font=("Helvetica", 11), fg=TEXT2, bg=BG_CARD).pack(side="left")
-        self.length_var = tk.IntVar(value=4)
+        self.f_btns = {}
+        for i, (txt, key) in enumerate([("4L / 5L", "length"), ("Prenom", "name"),
+                                         ("Mot-cle", "keyword"), ("Exact", "custom")]):
+            btn = ctk.CTkButton(tabs, text=txt, font=(FONT, 12, "bold"), height=38,
+                                corner_radius=12, border_width=1,
+                                border_color=ACCENT if key == "length" else BORDER,
+                                fg_color=ACCENT if key == "length" else "transparent",
+                                hover_color=ACCENT_H,
+                                text_color="white" if key == "length" else TEXT2,
+                                command=lambda k=key: self._set_filter(k))
+            btn.grid(row=0, column=i, padx=3, sticky="ew")
+            self.f_btns[key] = btn
+
+        # Options container
+        self.opt = ctk.CTkFrame(fc, fg_color="transparent")
+        self.opt.pack(fill="x", padx=20, pady=(0, 14))
+
+        # Length
+        self.f_len = ctk.CTkFrame(self.opt, fg_color="transparent")
+        ctk.CTkLabel(self.f_len, text="Longueur du pseudo",
+                     font=(FONT, 13), text_color=TEXT2).pack(anchor="w", pady=(0, 8))
+        lr = ctk.CTkFrame(self.f_len, fg_color="transparent")
+        lr.pack(fill="x")
+        self.length_var = ctk.IntVar(value=4)
+        self.l_btns = []
         for n in [3, 4, 5, 6, 7]:
-            rb = tk.Radiobutton(self.length_frame, text=f"{n}L", variable=self.length_var, value=n,
-                                font=("Courier", 12, "bold"), fg=TEXT2, bg=BG_CARD,
-                                selectcolor=ACCENT, activebackground=BG_CARD, activeforeground=TEXT,
-                                indicatoron=0, bd=1, padx=10, pady=4, relief="solid")
-            rb.pack(side="left", padx=3)
-        self.length_frame.pack(fill="x", pady=4)
+            b = ctk.CTkButton(lr, text=f"{n}L", width=58, height=42,
+                              font=("Courier", 15, "bold"), corner_radius=12,
+                              border_width=1, border_color=BORDER,
+                              fg_color=ACCENT if n == 4 else INPUT,
+                              hover_color=ACCENT_H,
+                              text_color="white" if n == 4 else TEXT2,
+                              command=lambda v=n: self._pick_len(v))
+            b.pack(side="left", padx=3)
+            self.l_btns.append((n, b))
 
-        # Name options
-        self.name_frame = tk.Frame(self.opt_frame, bg=BG_CARD)
-        tk.Label(self.name_frame, text="Prenoms (virgule) ou vide = tous :", font=("Helvetica", 10), fg=TEXT2, bg=BG_CARD).pack(anchor="w")
-        self.name_entry = tk.Entry(self.name_frame, font=("Courier", 12), bg=BG_INPUT, fg=TEXT,
-                                   insertbackground=TEXT, bd=0, relief="flat", highlightthickness=1,
-                                   highlightbackground="#1e1e2e", highlightcolor=ACCENT)
-        self.name_entry.pack(fill="x", pady=4, ipady=4)
+        # Name
+        self.f_name = ctk.CTkFrame(self.opt, fg_color="transparent")
+        ctk.CTkLabel(self.f_name, text="Prenoms (virgule) ou vide = tous",
+                     font=(FONT, 13), text_color=TEXT2).pack(anchor="w", pady=(0, 8))
+        self.name_e = ctk.CTkEntry(self.f_name, height=44, corner_radius=12,
+                                   font=(FONT, 13), fg_color=INPUT,
+                                   border_color=BORDER, border_width=1, text_color=TEXT,
+                                   placeholder_text="ex: lola, hugo, emma",
+                                   placeholder_text_color=TEXT3)
+        self.name_e.pack(fill="x")
 
-        # Keyword options
-        self.kw_frame = tk.Frame(self.opt_frame, bg=BG_CARD)
-        tk.Label(self.kw_frame, text="Mot-cle :", font=("Helvetica", 10), fg=TEXT2, bg=BG_CARD).pack(anchor="w")
-        self.kw_entry = tk.Entry(self.kw_frame, font=("Courier", 12), bg=BG_INPUT, fg=TEXT,
-                                 insertbackground=TEXT, bd=0, relief="flat", highlightthickness=1,
-                                 highlightbackground="#1e1e2e", highlightcolor=ACCENT)
-        self.kw_entry.pack(fill="x", pady=4, ipady=4)
+        # Keyword
+        self.f_kw = ctk.CTkFrame(self.opt, fg_color="transparent")
+        ctk.CTkLabel(self.f_kw, text="Mot-cle a inclure",
+                     font=(FONT, 13), text_color=TEXT2).pack(anchor="w", pady=(0, 8))
+        self.kw_e = ctk.CTkEntry(self.f_kw, height=44, corner_radius=12,
+                                 font=(FONT, 13), fg_color=INPUT,
+                                 border_color=BORDER, border_width=1, text_color=TEXT,
+                                 placeholder_text="ex: dark, fire, zx",
+                                 placeholder_text_color=TEXT3)
+        self.kw_e.pack(fill="x")
 
-        # Custom options
-        self.custom_frame = tk.Frame(self.opt_frame, bg=BG_CARD)
-        tk.Label(self.custom_frame, text="Pseudos (un par ligne) :", font=("Helvetica", 10), fg=TEXT2, bg=BG_CARD).pack(anchor="w")
-        self.custom_text = tk.Text(self.custom_frame, font=("Courier", 11), bg=BG_INPUT, fg=TEXT,
-                                   insertbackground=TEXT, bd=0, relief="flat", height=4,
-                                   highlightthickness=1, highlightbackground="#1e1e2e", highlightcolor=ACCENT)
-        self.custom_text.pack(fill="x", pady=4)
+        # Custom
+        self.f_cust = ctk.CTkFrame(self.opt, fg_color="transparent")
+        ctk.CTkLabel(self.f_cust, text="Pseudos exacts (un par ligne)",
+                     font=(FONT, 13), text_color=TEXT2).pack(anchor="w", pady=(0, 8))
+        self.cust_t = ctk.CTkTextbox(self.f_cust, height=100, corner_radius=12,
+                                     font=(FONT, 13), fg_color=INPUT,
+                                     border_color=BORDER, border_width=1, text_color=TEXT)
+        self.cust_t.pack(fill="x")
 
-        # Batch size
-        batch_row = tk.Frame(f_frame, bg=BG_CARD)
-        batch_row.pack(fill="x", pady=(8, 0))
-        tk.Label(batch_row, text="Nombre a tester :", font=("Helvetica", 10), fg=TEXT2, bg=BG_CARD).pack(side="left")
-        self.batch_var = tk.StringVar(value="1000")
-        batch_menu = tk.OptionMenu(batch_row, self.batch_var, "100", "500", "1000", "5000", "10000", "100000")
-        batch_menu.config(font=("Courier", 10), bg=BG_INPUT, fg=TEXT, bd=0, highlightthickness=0,
-                          activebackground=ACCENT, activeforeground=TEXT)
-        batch_menu["menu"].config(bg=BG_INPUT, fg=TEXT, font=("Courier", 10))
-        batch_menu.pack(side="left", padx=8)
+        self.f_len.pack(fill="x")
 
-        self.on_filter_change()
+        # Batch
+        bf = ctk.CTkFrame(fc, fg_color=INPUT, corner_radius=12,
+                          border_width=1, border_color=BORDER)
+        bf.pack(fill="x", padx=20, pady=(0, 16))
+        bi = ctk.CTkFrame(bf, fg_color="transparent")
+        bi.pack(fill="x", padx=14, pady=10)
+        ctk.CTkLabel(bi, text="Nombre a scanner", font=(FONT, 13), text_color=TEXT2).pack(side="left")
+        self.batch_var = ctk.StringVar(value="1 000")
+        ctk.CTkOptionMenu(bi, values=["100", "500", "1 000", "5 000", "10 000", "100 000"],
+                          variable=self.batch_var, width=120, height=34, corner_radius=10,
+                          font=(FONT, 12, "bold"), fg_color=CARD2, button_color=ACCENT,
+                          button_hover_color=ACCENT_H, dropdown_fg_color=CARD,
+                          dropdown_hover_color=ACCENT, text_color=TEXT).pack(side="right")
 
-        # --- Start button ---
-        self.start_btn = tk.Button(main, text="LANCER LE SCAN", font=("Helvetica", 13, "bold"),
-                                   fg="white", bg=ACCENT, activebackground="#6a5ad4", activeforeground="white",
-                                   bd=0, relief="flat", cursor="hand2", pady=10,
-                                   command=self.toggle_scan)
-        self.start_btn.pack(fill="x", pady=(4, 8))
+        # Start
+        self.start_btn = ctk.CTkButton(c, text="LANCER LE SCAN",
+                                       font=(FONT, 15, "bold"), height=54, corner_radius=14,
+                                       fg_color=ACCENT, hover_color=ACCENT_H, text_color="white",
+                                       command=self._toggle)
+        self.start_btn.pack(fill="x", pady=(4, 12))
 
-        # --- Stats ---
-        stats_frame = tk.Frame(main, bg=BG_CARD, highlightbackground="#1e1e2e", highlightthickness=1)
-        stats_frame.pack(fill="x", pady=(0, 8))
+        # Stats
+        sr = ctk.CTkFrame(c, fg_color="transparent")
+        sr.pack(fill="x", pady=(0, 10))
+        sr.grid_columnconfigure((0, 1, 2), weight=1)
+        self.s_chk = StatCard(sr, "Scannes", TEXT)
+        self.s_chk.grid(row=0, column=0, padx=4, sticky="ew")
+        self.s_ok = StatCard(sr, "Disponibles", GREEN)
+        self.s_ok.grid(row=0, column=1, padx=4, sticky="ew")
+        self.s_rl = StatCard(sr, "Rate limit", ORANGE)
+        self.s_rl.grid(row=0, column=2, padx=4, sticky="ew")
 
-        self.stat_labels = {}
-        stats_row = tk.Frame(stats_frame, bg=BG_CARD)
-        stats_row.pack(fill="x", padx=12, pady=10)
-        for i, (key, label, color) in enumerate([("checked", "Scannes", TEXT), ("found", "Dispos", GREEN), ("rate_limited", "429", ORANGE)]):
-            col = tk.Frame(stats_row, bg=BG_CARD)
-            col.pack(side="left", expand=True)
-            val_lbl = tk.Label(col, text="0", font=("Courier", 18, "bold"), fg=color, bg=BG_CARD)
-            val_lbl.pack()
-            tk.Label(col, text=label, font=("Helvetica", 9), fg=TEXT3, bg=BG_CARD).pack()
-            self.stat_labels[key] = val_lbl
+        # Current
+        cf = ctk.CTkFrame(c, fg_color=CARD, corner_radius=14, border_width=1, border_color=BORDER)
+        cf.pack(fill="x", pady=(0, 10))
+        ctk.CTkLabel(cf, text="EN COURS", font=(FONT, 10, "bold"), text_color=TEXT3).pack(pady=(10, 2))
+        self.cur = ctk.CTkLabel(cf, text="@____", font=("Courier", 22, "bold"), text_color=ACCENT)
+        self.cur.pack(pady=(0, 12))
 
-        # --- Current username ---
-        self.current_lbl = tk.Label(main, text="@____", font=("Courier", 16, "bold"), fg=ACCENT, bg=BG,
-                                    anchor="center")
-        self.current_lbl.pack(fill="x", pady=(0, 4))
+        # Log
+        lf = ctk.CTkFrame(c, fg_color=CARD, corner_radius=18, border_width=1, border_color=BORDER)
+        lf.pack(fill="both", expand=True, pady=(0, 10))
+        ctk.CTkLabel(lf, text="RESULTATS", font=(FONT, 11, "bold"),
+                     text_color=TEXT3).pack(anchor="w", padx=20, pady=(14, 6))
+        self.log = ctk.CTkTextbox(lf, height=200, corner_radius=12,
+                                  font=("Courier", 11), fg_color=INPUT,
+                                  border_color=BORDER, border_width=1,
+                                  text_color=TEXT2, state="disabled")
+        self.log.pack(fill="both", expand=True, padx=14, pady=(0, 14))
+        self.log._textbox.tag_config("green", foreground=GREEN)
+        self.log._textbox.tag_config("orange", foreground=ORANGE)
+        self.log._textbox.tag_config("dim", foreground=TEXT3)
 
-        # --- Log ---
-        log_frame = tk.LabelFrame(main, text="  RESULTATS  ", font=("Helvetica", 9, "bold"), fg=TEXT3, bg=BG_CARD,
-                                  bd=1, relief="solid", highlightbackground="#1e1e2e", highlightthickness=1,
-                                  padx=8, pady=6)
-        log_frame.pack(fill="both", expand=True, pady=(0, 8))
+        ctk.CTkLabel(c, text="Resultats sauvegardes dans resultats.txt",
+                     font=(FONT, 10), text_color=TEXT3).pack(pady=(0, 8))
 
-        self.log = scrolledtext.ScrolledText(log_frame, font=("Courier", 10), bg=BG_INPUT, fg=TEXT2,
-                                             insertbackground=TEXT, bd=0, relief="flat", height=12, state="disabled",
-                                             highlightthickness=0)
-        self.log.pack(fill="both", expand=True)
-        self.log.tag_config("green", foreground=GREEN)
-        self.log.tag_config("red", foreground=RED)
-        self.log.tag_config("orange", foreground=ORANGE)
-        self.log.tag_config("info", foreground=TEXT3)
+    def _set_filter(self, k):
+        self.current_filter = k
+        for key, btn in self.f_btns.items():
+            if key == k:
+                btn.configure(fg_color=ACCENT, border_color=ACCENT, text_color="white")
+            else:
+                btn.configure(fg_color="transparent", border_color=BORDER, text_color=TEXT2)
+        for f in [self.f_len, self.f_name, self.f_kw, self.f_cust]:
+            f.pack_forget()
+        {"length": self.f_len, "name": self.f_name,
+         "keyword": self.f_kw, "custom": self.f_cust}[k].pack(fill="x")
 
-    def on_filter_change(self):
-        for w in [self.length_frame, self.name_frame, self.kw_frame, self.custom_frame]:
-            w.pack_forget()
-        f = self.filter_var.get()
-        if f == "length":
-            self.length_frame.pack(fill="x", pady=4)
-        elif f == "name":
-            self.name_frame.pack(fill="x", pady=4)
-        elif f == "keyword":
-            self.kw_frame.pack(fill="x", pady=4)
-        elif f == "custom":
-            self.custom_frame.pack(fill="x", pady=4)
+    def _pick_len(self, v):
+        self.length_var.set(v)
+        for n, b in self.l_btns:
+            b.configure(fg_color=ACCENT if n == v else INPUT,
+                        text_color="white" if n == v else TEXT2)
 
-    def log_msg(self, msg, tag=None):
-        self.log.config(state="normal")
+    def _log(self, msg, tag=None):
+        self.log.configure(state="normal")
         if tag:
-            self.log.insert("end", msg + "\n", tag)
+            self.log._textbox.insert("end", msg + "\n", tag)
         else:
             self.log.insert("end", msg + "\n")
         self.log.see("end")
-        self.log.config(state="disabled")
+        self.log.configure(state="disabled")
 
-    def update_stats(self):
-        for key, lbl in self.stat_labels.items():
-            lbl.config(text=str(self.stats[key]))
+    def _upd(self):
+        self.s_chk.set(self.stats["checked"])
+        self.s_ok.set(self.stats["found"])
+        self.s_rl.set(self.stats["rl"])
 
-    def toggle_scan(self):
+    def _toggle(self):
         if self.scanning:
             self.scanning = False
-            self.start_btn.config(text="LANCER LE SCAN", bg=ACCENT)
+            self.start_btn.configure(text="LANCER LE SCAN", fg_color=ACCENT, hover_color=ACCENT_H)
         else:
             self.scanning = True
-            self.start_btn.config(text="ARRETER", bg=RED)
-            self.stats = {"checked": 0, "found": 0, "rate_limited": 0}
-            self.update_stats()
-            t = threading.Thread(target=self.scan_thread, daemon=True)
-            t.start()
+            self.start_btn.configure(text="ARRETER LE SCAN", fg_color=RED, hover_color="#c03030")
+            self.stats = {"checked": 0, "found": 0, "rl": 0}
+            self._upd()
+            self.log.configure(state="normal")
+            self.log.delete("1.0", "end")
+            self.log.configure(state="disabled")
+            threading.Thread(target=self._scan, daemon=True).start()
 
-    def generate_candidates(self):
-        f = self.filter_var.get()
-        count = int(self.batch_var.get())
-        if f == "length":
+    def _gen(self):
+        count = int(self.batch_var.get().replace(" ", ""))
+        if self.current_filter == "length":
             return gen_length_candidates(self.length_var.get(), count)
-        elif f == "name":
-            raw = self.name_entry.get().strip()
+        elif self.current_filter == "name":
+            raw = self.name_e.get().strip()
             names = [n.strip().lower() for n in raw.split(",") if n.strip()] if raw else ALL_PRENOMS
             return gen_name_candidates(names, count)
-        elif f == "keyword":
-            kw = self.kw_entry.get().strip().lower().replace(" ", "") or "user"
+        elif self.current_filter == "keyword":
+            kw = self.kw_e.get().strip().lower().replace(" ", "") or "user"
             return gen_keyword_candidates(kw, count)
-        elif f == "custom":
-            raw = self.custom_text.get("1.0", "end").strip()
+        elif self.current_filter == "custom":
+            raw = self.cust_t.get("1.0", "end").strip()
             return [l.strip().replace("@", "").lower() for l in raw.split("\n") if l.strip()]
         return []
 
-    def scan_thread(self):
-        self.root.after(0, lambda: self.log_msg("[*] Initialisation session Instagram...", "info"))
+    def _scan(self):
+        self.after(0, lambda: self._log("Initialisation...", "dim"))
         self.checker.init_session()
         time.sleep(1)
-
-        candidates = self.generate_candidates()
-        self.root.after(0, lambda: self.log_msg(f"[*] {len(candidates)} pseudos a verifier", "info"))
-        self.root.after(0, lambda: self.log_msg(f"[*] Resultats sauvegardes dans {SAVE_FILE}", "info"))
-        self.root.after(0, lambda: self.log_msg("", "info"))
-
-        consecutive_429 = 0
-
-        for username in candidates:
+        cands = self._gen()
+        self.after(0, lambda: self._log(f"{len(cands)} pseudos a tester", "dim"))
+        self.after(0, lambda: self._log(""))
+        c429 = 0
+        for u in cands:
             if not self.scanning:
                 break
-
-            if consecutive_429 >= 5:
-                self.root.after(0, lambda: self.log_msg("[!] Trop de 429 — pause 30s...", "orange"))
+            if c429 >= 5:
+                self.after(0, lambda: self._log("Trop de 429 — pause 30s...", "orange"))
                 for _ in range(30):
                     if not self.scanning:
                         break
                     time.sleep(1)
-                consecutive_429 = 0
-
-            self.root.after(0, lambda u=username: self.current_lbl.config(text=f"@{u}"))
-            result = self.checker.check(username)
+                c429 = 0
+            self.after(0, lambda u=u: self.cur.configure(text=f"@{u}"))
+            r = self.checker.check(u)
             self.stats["checked"] += 1
-
-            if result == "dispo":
+            if r == "dispo":
                 self.stats["found"] += 1
-                consecutive_429 = 0
-                self.root.after(0, lambda u=username: self.log_msg(f"  >>> @{u} — DISPONIBLE <<<", "green"))
+                c429 = 0
+                self.after(0, lambda u=u: self._log(f"  @{u} — DISPONIBLE", "green"))
                 try:
                     with open(SAVE_FILE, "a") as f:
-                        f.write(f"@{username}  https://www.instagram.com/{username}/\n")
+                        f.write(f"@{u}  https://www.instagram.com/{u}/\n")
                 except Exception:
                     pass
-            elif result == "pris":
-                consecutive_429 = 0
-                self.root.after(0, lambda u=username: self.log_msg(f"  [ ] @{u} — pris"))
-            elif result == "429":
-                self.stats["rate_limited"] += 1
-                consecutive_429 += 1
-                self.root.after(0, lambda u=username: self.log_msg(f"  [!] @{u} — 429", "orange"))
+            elif r == "pris":
+                c429 = 0
+                self.after(0, lambda u=u: self._log(f"  @{u} — pris", "dim"))
+            elif r == "429":
+                self.stats["rl"] += 1
+                c429 += 1
+                self.after(0, lambda u=u: self._log(f"  @{u} — rate limit", "orange"))
             else:
-                self.root.after(0, lambda u=username, r=result: self.log_msg(f"  [?] @{u} — {r}"))
-
-            self.root.after(0, self.update_stats)
-
-            delay = random.uniform(DELAY_MIN, DELAY_MAX)
+                self.after(0, lambda u=u, r=r: self._log(f"  @{u} — {r}"))
+            self.after(0, self._upd)
+            d = random.uniform(DELAY_MIN, DELAY_MAX)
             t0 = time.time()
-            while time.time() - t0 < delay:
+            while time.time() - t0 < d:
                 if not self.scanning:
                     break
                 time.sleep(0.2)
-
         self.scanning = False
-        self.root.after(0, lambda: self.start_btn.config(text="LANCER LE SCAN", bg=ACCENT))
-        self.root.after(0, lambda: self.current_lbl.config(text="@____"))
-        found = self.stats['found']
-        self.root.after(0, lambda: self.log_msg(f"\n[*] Termine — {found} pseudo(s) dispo(s) trouve(s)", "info"))
-        if found > 0:
-            self.root.after(0, lambda: self.log_msg(f"[*] Resultats dans: {SAVE_FILE}", "green"))
+        self.after(0, lambda: self.start_btn.configure(text="LANCER LE SCAN",
+                                                        fg_color=ACCENT, hover_color=ACCENT_H))
+        self.after(0, lambda: self.cur.configure(text="@____"))
+        n = self.stats["found"]
+        self.after(0, lambda: self._log(f"\nTermine — {n} pseudo(s) disponible(s)", "dim"))
+        if n:
+            self.after(0, lambda: self._log(f"Sauvegardes dans {SAVE_FILE}", "green"))
 
 
 if __name__ == "__main__":
-    root = tk.Tk()
-    app = InstaSnipeApp(root)
-    root.mainloop()
+    app = InstaSnipeApp()
+    app.mainloop()
