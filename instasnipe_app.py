@@ -375,6 +375,12 @@ class InstaSnipeApp(ctk.CTk):
         ctk.CTkLabel(c, text="Double verification — les pseudos sont confirmes 2x",
                      font=(FONT, 10), text_color=TEXT3).pack(pady=(4, 8))
 
+    def _beep(self):
+        try:
+            self.bell()
+        except Exception:
+            pass
+
     def _copy(self):
         try:
             with open(SAVE_FILE, "r") as f:
@@ -518,6 +524,7 @@ class InstaSnipeApp(ctk.CTk):
                     self.stats["found"] += 1
                     c429 = 0
                     self.after(0, lambda u=u: self._log(f"  @{u} — CONFIRME DISPONIBLE", "green"))
+                    self.after(0, self._beep)
                     try:
                         with open(SAVE_FILE, "a") as f:
                             f.write(f"@{u}  https://www.instagram.com/{u}/\n")

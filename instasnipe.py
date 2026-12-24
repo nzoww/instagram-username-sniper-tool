@@ -257,6 +257,7 @@ def main():
                 available.append(username)
                 rate_limits = 0
                 print(colored(f"  >>> @{username} — CONFIRME DISPONIBLE <<<", "green"))
+                print("\a", end="", flush=True)
                 with open("resultats.txt", "a") as f:
                     f.write(f"@{username}  https://www.instagram.com/{username}/\n")
             else:
