@@ -180,6 +180,8 @@ class InstaSnipeApp(ctk.CTk):
         self.checker = InstaChecker()
         self.stats = {"checked": 0, "found": 0, "rl": 0}
         self.current_filter = "length"
+        self.scan_start = 0
+        self.total_candidates = 0
         self._build()
 
     def _build(self):
@@ -302,6 +304,23 @@ class InstaSnipeApp(ctk.CTk):
                                        command=self._toggle)
         self.start_btn.pack(fill="x", pady=(4, 12))
 
+        # Progress bar
+        self.prog_frame = ctk.CTkFrame(c, fg_color=CARD, corner_radius=14,
+                                       border_width=1, border_color=BORDER)
+        self.prog_frame.pack(fill="x", pady=(0, 10))
+        pf_inner = ctk.CTkFrame(self.prog_frame, fg_color="transparent")
+        pf_inner.pack(fill="x", padx=16, pady=12)
+        self.prog_pct = ctk.CTkLabel(pf_inner, text="0%", font=(FONT, 12, "bold"), text_color=ACCENT)
+        self.prog_pct.pack(anchor="e")
+        self.prog_bar = ctk.CTkProgressBar(pf_inner, height=8, corner_radius=4,
+                                           fg_color=INPUT, progress_color=ACCENT,
+                                           border_width=0)
+        self.prog_bar.pack(fill="x", pady=(4, 0))
+        self.prog_bar.set(0)
+        self.speed_lbl = ctk.CTkLabel(pf_inner, text="0 pseudos/min — temps: 0:00",
+                                      font=(FONT, 10), text_color=TEXT3)
+        self.speed_lbl.pack(anchor="w", pady=(6, 0))
+
         # Stats
         sr = ctk.CTkFrame(c, fg_color="transparent")
         sr.pack(fill="x", pady=(0, 10))
@@ -368,6 +387,15 @@ class InstaSnipeApp(ctk.CTk):
         self.s_chk.set(self.stats["checked"])
         self.s_ok.set(self.stats["found"])
         self.s_rl.set(self.stats["rl"])
+        if self.total_candidates > 0:
+            pct = self.stats["checked"] / self.total_candidates
+            self.prog_bar.set(pct)
+            self.prog_pct.configure(text=f"{int(pct * 100)}%")
+        elapsed = time.time() - self.scan_start if self.scan_start else 0
+        mins = int(elapsed) // 60
+        secs = int(elapsed) % 60
+        speed = int(self.stats["checked"] / (elapsed / 60)) if elapsed > 5 else 0
+        self.speed_lbl.configure(text=f"{speed} pseudos/min — temps: {mins}:{secs:02d}")
 
     def _toggle(self):
         if self.scanning:
@@ -404,6 +432,8 @@ class InstaSnipeApp(ctk.CTk):
         self.checker.init_session()
         time.sleep(1)
         cands = self._gen()
+        self.total_candidates = len(cands)
+        self.scan_start = time.time()
         self.after(0, lambda: self._log(f"{len(cands)} pseudos a tester", "dim"))
         self.after(0, lambda: self._log(""))
         c429 = 0
@@ -449,8 +479,13 @@ class InstaSnipeApp(ctk.CTk):
         self.after(0, lambda: self.start_btn.configure(text="LANCER LE SCAN",
                                                         fg_color=ACCENT, hover_color=ACCENT_H))
         self.after(0, lambda: self.cur.configure(text="@____"))
+        self.after(0, lambda: self.prog_bar.set(1.0))
+        self.after(0, lambda: self.prog_pct.configure(text="100%"))
+        elapsed = time.time() - self.scan_start if self.scan_start else 0
+        mins = int(elapsed) // 60
+        secs = int(elapsed) % 60
         n = self.stats["found"]
-        self.after(0, lambda: self._log(f"\nTermine — {n} pseudo(s) disponible(s)", "dim"))
+        self.after(0, lambda: self._log(f"\nTermine en {mins}:{secs:02d} — {n} pseudo(s) disponible(s)", "dim"))
         if n:
             self.after(0, lambda: self._log(f"Sauvegardes dans {SAVE_FILE}", "green"))
 

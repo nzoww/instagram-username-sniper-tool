@@ -1,21 +1,24 @@
 # InstaSnipe
 
-Finds available Instagram usernames by checking profiles directly.
+Finds available Instagram usernames. Two modes: GUI app or CLI terminal.
 
-## How it works
+## GUI App (recommended)
 
-The script generates username candidates based on your chosen filter, then checks each one against Instagram. A profile that returns HTTP 404 ("Page Not Found") means the username is available.
+Modern desktop app with real-time scanning, progress bar, and stats.
 
-## Filters
+```bash
+pip install customtkinter
+python3 instasnipe_app.py
+```
 
-| Filter | Description |
-|--------|-------------|
-| **Length (xL)** | Generates pronounceable or random usernames of a specific length (3L to 7L) |
-| **First name** | Scans first names from a database of 250+ FR/US names, with variants |
-| **Keyword** | Generates variations around a keyword (prefix, suffix, exact) |
-| **Custom list** | Check specific usernames you enter |
+**Features:**
+- Dark theme with rounded UI
+- Filter tabs: Length (3L-7L), Prenom, Mot-cle, Exact
+- Adjustable batch size (100 to 100,000)
+- Live progress bar with speed counter (pseudos/min)
+- Results auto-saved to `resultats.txt`
 
-## Usage
+## CLI Mode
 
 No dependencies required — uses only Python standard library.
 
@@ -23,24 +26,45 @@ No dependencies required — uses only Python standard library.
 python3 instasnipe.py
 ```
 
-The interactive menu guides you through filter selection. Results show confirmed available usernames with direct Instagram links.
+Interactive menu with the same filters. Results shown in terminal and saved to `resultats.txt`.
+
+## Filters
+
+| Filter | Description |
+|--------|-------------|
+| **Length (xL)** | Pronounceable or random usernames of a specific length (3L to 7L) |
+| **First name** | 250+ FR/US names with variants (_suffix, prefix, etc.) |
+| **Keyword** | Variations around a keyword (prefix, suffix, separator) |
+| **Custom list** | Check specific usernames you enter |
+
+## How it works
+
+Checks each username against Instagram profiles. HTTP 404 = available. Saves results to `resultats.txt` as they're found — safe to leave running overnight.
 
 ## Configuration
 
-Edit the constants at the top of `instasnipe.py`:
+Edit the constants at the top of either script:
 
 ```python
-DELAY_MIN = 4      # min seconds between requests
-DELAY_MAX = 7      # max seconds between requests
-MAX_RESULTS = 10   # stop after finding X available usernames
-BATCH_SIZE = 100   # number of candidates to check per run
+DELAY_MIN = 1.5    # min seconds between requests
+DELAY_MAX = 3      # max seconds between requests
 ```
 
 Increase delays if you get rate-limited (429 errors). A residential IP (home wifi) works best — cloud/datacenter IPs get heavily throttled by Instagram.
 
+## Install on Chromebook
+
+```bash
+sudo apt update && sudo apt install git python3-tk -y
+pip install customtkinter
+git clone https://github.com/nzoww/instagram-username-sniper-tool.git
+cd instagram-username-sniper-tool
+python3 instasnipe_app.py
+```
+
 ## Notes
 
 - Run from a residential IP for best results
-- The script adds delays between requests to avoid rate limiting
-- 4-letter usernames are extremely rare — try 5L+ for better odds
-- Rerun the script for a fresh batch of candidates each time
+- 4-letter usernames are rare — try 5L+ for better odds
+- Press Ctrl+C (CLI) or click "ARRETER" (GUI) to stop anytime
+- Results saved in `resultats.txt` even if you stop early
