@@ -224,6 +224,10 @@ def main():
     print(f"  [*] Arret apres {MAX_RESULTS} pseudos dispos trouves")
     print()
 
+    cur_dmin = DELAY_MIN
+    cur_dmax = DELAY_MAX
+    last_20 = []
+
     for username in candidates:
         if len(available) >= MAX_RESULTS:
             break
@@ -232,9 +236,18 @@ def main():
             print(colored("  [!] Trop de rate limits — pause 30s...", "yellow"))
             time.sleep(30)
             rate_limits = 0
+            cur_dmin = min(cur_dmin + 1, 8)
+            cur_dmax = min(cur_dmax + 1, 12)
+            print(colored(f"  [*] Delai ajuste: {cur_dmin:.1f}-{cur_dmax:.1f}s", "cyan"))
 
         checked += 1
         result = checker.check(username)
+        last_20.append(result)
+        if len(last_20) > 20:
+            last_20.pop(0)
+        if len(last_20) == 20 and last_20.count("429") / 20 < 0.1 and cur_dmin > DELAY_MIN:
+            cur_dmin = max(DELAY_MIN, cur_dmin - 0.5)
+            cur_dmax = max(DELAY_MAX, cur_dmax - 0.5)
 
         if result == "dispo":
             print(colored(f"  [~] @{username} — potentiel, re-verification...", "cyan"))
@@ -258,7 +271,7 @@ def main():
         else:
             print(f"  [?] @{username} — {result}")
 
-        delay = random.uniform(DELAY_MIN, DELAY_MAX)
+        delay = random.uniform(cur_dmin, cur_dmax)
         time.sleep(delay)
 
     # Results

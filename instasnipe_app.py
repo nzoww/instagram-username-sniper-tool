@@ -482,6 +482,9 @@ class InstaSnipeApp(ctk.CTk):
         self.after(0, lambda: self._log(f"{len(cands)} pseudos a tester", "dim"))
         self.after(0, lambda: self._log(""))
         c429 = 0
+        cur_delay_min = DELAY_MIN
+        cur_delay_max = DELAY_MAX
+        last_20 = []
         for u in cands:
             if not self.scanning:
                 break
@@ -492,9 +495,21 @@ class InstaSnipeApp(ctk.CTk):
                         break
                     time.sleep(1)
                 c429 = 0
+                cur_delay_min = min(cur_delay_min + 1, 8)
+                cur_delay_max = min(cur_delay_max + 1, 12)
+                self.after(0, lambda mn=cur_delay_min, mx=cur_delay_max:
+                           self._log(f"  Delai ajuste: {mn:.1f}-{mx:.1f}s", "dim"))
             self.after(0, lambda u=u: self.cur.configure(text=f"@{u}"))
             r = self.checker.check(u)
             self.stats["checked"] += 1
+            last_20.append(r)
+            if len(last_20) > 20:
+                last_20.pop(0)
+            if len(last_20) == 20:
+                rate = last_20.count("429") / 20
+                if rate < 0.1 and cur_delay_min > DELAY_MIN:
+                    cur_delay_min = max(DELAY_MIN, cur_delay_min - 0.5)
+                    cur_delay_max = max(DELAY_MAX, cur_delay_max - 0.5)
             if r == "dispo":
                 self.after(0, lambda u=u: self._log(f"  @{u} — potentiel...", "dim"))
                 time.sleep(random.uniform(1.5, 2.5))
@@ -521,7 +536,7 @@ class InstaSnipeApp(ctk.CTk):
             else:
                 self.after(0, lambda u=u, r=r: self._log(f"  @{u} — {r}"))
             self.after(0, self._upd)
-            d = random.uniform(DELAY_MIN, DELAY_MAX)
+            d = random.uniform(cur_delay_min, cur_delay_max)
             t0 = time.time()
             while time.time() - t0 < d:
                 if not self.scanning:
