@@ -23,8 +23,8 @@ import os
 # --- CONFIG ---
 DELAY_MIN = 1.5    # secondes min entre requetes
 DELAY_MAX = 3      # secondes max entre requetes
-MAX_RESULTS = 10   # s'arrete apres X pseudos dispos trouves
-BATCH_SIZE = 100   # nombre de pseudos a tester par batch
+MAX_RESULTS = 999999  # quasi illimite — s'arrete que si tu fais Ctrl+C
+BATCH_SIZE = 100000   # nombre de pseudos a tester par batch
 
 # --- Prenoms ---
 PRENOMS_FR_M = ['adam','adrien','alexis','antoine','arthur','axel','baptiste','bastien','benjamin','bryan','cedric','clement','corentin','damien','david','dylan','edouard','enzo','ethan','evan','fabien','florian','gabriel','gauthier','hugo','ivan','jason','jeremy','julien','kevin','killian','leo','liam','logan','loic','louis','lucas','malo','matheo','mathieu','mathis','matteo','maxime','nathan','nicolas','noah','nolan','olivier','oscar','paul','pierre','quentin','rayan','raphael','robin','romain','samuel','simon','sacha','theo','thomas','titouan','valentin','victor','vincent','william','yanis']
